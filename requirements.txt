@@ -1,0 +1,12 @@
+streamlit
+pandas
+scikit-learn
+numpy
+matplotlib
+seaborn
+plotly
+scikit-plot
+xgboost
+streamlit-authenticator
+imbalanced-learn
+joblib
