@@ -1,216 +1,204 @@
 import os
-import streamlit as st
-import pandas as pd
 import sys
 import joblib
-from sklearn.pipeline import Pipeline
+import streamlit as st
+import pandas as pd
 
+# =====================================
+# PAGE CONFIG
+# =====================================
 st.set_page_config(
     page_title="Churn Prediction App",
-    layout='wide'
+    page_icon="",
+    layout="wide"
 )
 
-st.title('Select a Model and Predict the Future')
+st.title("Select a Model and Predict the Future")
 
-# -------------------------------------------------------
-# MODEL LOADERS
-# -------------------------------------------------------
-@st.cache_resource(show_spinner='Loading AdaBoost Model...')
+# =====================================
+# LOAD MODELS
+# =====================================
+@st.cache_resource(show_spinner="Loading AdaBoost model...")
 def load_adaboost():
-    return joblib.load('./models/adaboost.joblib')
+    return joblib.load("models/adaboost.joblib")
 
-@st.cache_resource(show_spinner='Loading Logistic Regression Model...')
-def load_logisticreg():
-    return joblib.load('./models/logisticregression.joblib')
+@st.cache_resource(show_spinner="Loading Logistic Regression model...")
+def load_logistic():
+    return joblib.load("models/logisticregression.joblib")
 
-@st.cache_resource(show_spinner='Loading Random Forest Model...')
+@st.cache_resource(show_spinner="Loading Random Forest model...")
 def load_randomforest():
-    return joblib.load('./models/randomforest.joblib')
+    return joblib.load("models/randomforest.joblib")
 
+# =====================================
+# SESSION STATE
+# =====================================
+if "pipeline" not in st.session_state:
+    st.session_state.pipeline = None
 
-# -------------------------------------------------------
-# SESSION STATE INIT
-# -------------------------------------------------------
-if 'pipeline' not in st.session_state:
-    st.session_state['pipeline'] = None
+if "selected_model" not in st.session_state:
+    st.session_state.selected_model = None
 
-if 'selected_model' not in st.session_state:
-    st.session_state['selected_model'] = None
+if "button_clicked" not in st.session_state:
+    st.session_state.button_clicked = False
 
-if 'button_clicked' not in st.session_state:
-    st.session_state['button_clicked'] = False
-
-
-# -------------------------------------------------------
-# model selection buttons
-# -------------------------------------------------------
-def model_selection_buttons():
+# =====================================
+# MODEL SELECTION BUTTONS
+# =====================================
+def select_model():
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        if st.button('Adaboost'):
-            st.session_state['selected_model'] = 'adaboost'
-            st.session_state['pipeline'] = load_adaboost()
+        if st.button("Adaboost"):
+            st.session_state.pipeline = load_adaboost()
+            st.session_state.selected_model = "Adaboost"
 
     with col2:
-        if st.button('Logistic Regression'):
-            st.session_state['selected_model'] = 'logistic_regression'
-            st.session_state['pipeline'] = load_logisticreg()
+        if st.button("Logistic Regression"):
+            st.session_state.pipeline = load_logistic()
+            st.session_state.selected_model = "Logistic Regression"
 
     with col3:
-        if st.button('Random Forest'):
-            st.session_state['selected_model'] = 'random_forest'
-            st.session_state['pipeline'] = load_randomforest()
+        if st.button("Random Forest"):
+            st.session_state.pipeline = load_randomforest()
+            st.session_state.selected_model = "Random Forest"
 
+select_model()
 
-# -------------------------------------------------------
-# PREDICTION FUNCTION
-# -------------------------------------------------------
-def make_prediction(features: pd.DataFrame, model):
-    prediction = model.predict(features)
-    probabilities = model.predict_proba(features)
-    return prediction, probabilities
+if st.session_state.selected_model:
+    st.success(f"Selected Model: {st.session_state.selected_model}")
+else:
+    st.warning("Please select a model to continue")
 
+# =====================================
+# INPUT FORM
+# =====================================
+with st.form("input_features"):
 
-# -------------------------------------------------------
-# MAIN PREDICT FUNCTION
-# -------------------------------------------------------
-def predict():
+    col1, col2, col3, col4 = st.columns(4)
 
-    model_selection_buttons()
+    with col1:
+        st.subheader("Demographics")
+        gender = st.radio("gender", ["Male", "Female"], horizontal=True)
+        seniorcitizen = st.radio("seniorcitizen", [0, 1], horizontal=True)
+        partner = st.radio("partner", ["Yes", "No"], horizontal=True)
+        dependents = st.radio("dependents", ["Yes", "No"], horizontal=True)
 
-    if st.session_state['selected_model'] is None:
-        st.warning('Please select a model above to continue')
-        return
+    with col2:
+        st.subheader("Basic Services")
+        phoneservice = st.radio("phoneservice", ["Yes", "No"], horizontal=True)
+        multiplelines = st.radio("multiplelines", ["Yes", "No"], horizontal=True)
+        internetservice = st.selectbox("internetservice", ["DSL", "Fiber optic", "No"])
+        onlinesecurity = st.radio("onlinesecurity", ["Yes", "No"], horizontal=True)
+
+    with col3:
+        st.subheader("Other Services")
+        onlinebackup = st.radio("onlinebackup", ["Yes", "No"], horizontal=True)
+        deviceprotection = st.radio("deviceprotection", ["Yes", "No"], horizontal=True)
+        techsupport = st.radio("techsupport", ["Yes", "No"], horizontal=True)
+        streamingtv = st.radio("streamingtv", ["Yes", "No"], horizontal=True)
+        streamingmovies = st.radio("streamingmovies", ["Yes", "No"], horizontal=True)
+
+    with col4:
+        st.subheader("Billing")
+        contract = st.selectbox("contract", ["Month-to-month", "One year", "Two year"])
+        paperlessbilling = st.radio("paperlessbilling", ["Yes", "No"], horizontal=True)
+        paymentmethod = st.selectbox(
+            "paymentmethod",
+            [
+                "Electronic check",
+                "Credit card (automatic)",
+                "Mailed check",
+                "Bank transfer (automatic)"
+            ]
+        )
+
+    col5, col6, col7 = st.columns(3)
+
+    with col5:
+        tenure = st.slider("tenure", 1, 72)
+
+    with col6:
+        monthlycharges = st.slider("monthlycharges", 10, 200)
+
+    with col7:
+        totalcharges = tenure * monthlycharges
+        st.metric("totalcharges", totalcharges)
+
+    submit = st.form_submit_button("Submit")
+
+# =====================================
+# PREDICTION
+# =====================================
+if submit:
+
+    if st.session_state.pipeline is None:
+        st.error("No model selected")
+        sys.exit()
+
+    input_df = pd.DataFrame({
+        "tenure": [tenure],
+        "monthlycharges": [monthlycharges],
+        "totalcharges": [totalcharges],
+        "gender": [gender],
+        "seniorcitizen": [seniorcitizen],
+        "partner": [partner],
+        "dependents": [dependents],
+        "phoneservice": [phoneservice],
+        "multiplelines": [multiplelines],
+        "internetservice": [internetservice],
+        "onlinesecurity": [onlinesecurity],
+        "onlinebackup": [onlinebackup],
+        "deviceprotection": [deviceprotection],
+        "techsupport": [techsupport],
+        "streamingtv": [streamingtv],
+        "streamingmovies": [streamingmovies],
+        "contract": [contract],
+        "paperlessbilling": [paperlessbilling],
+        "paymentmethod": [paymentmethod]
+    })
+
+    prediction = st.session_state.pipeline.predict(input_df)[0]
+    probability = st.session_state.pipeline.predict_proba(input_df)[0]
+
+    churn_prob = round(probability[1] * 100, 2)
+    stay_prob = round(probability[0] * 100, 2)
+
+    st.markdown("### Prediction Result")
+
+    if prediction == 1:
+        st.error(f"Customer is likely to CHURN ({churn_prob}%)")
     else:
-        st.success(f"Selected model: {st.session_state['selected_model']}")
+        st.success(f"Customer is likely to STAY ({stay_prob}%)")
 
-    # -------------------------------------------------------
-    # USER INPUT FORM
-    # -------------------------------------------------------
-    with st.form('input_features'):
+    # =====================================
+    # SAVE HISTORY
+    # =====================================
+    input_df["prediction"] = "Churn" if prediction == 1 else "Stay"
+    input_df["churn_probability_%"] = churn_prob
+    input_df["stay_probability_%"] = stay_prob
+    input_df["model_used"] = st.session_state.selected_model
 
-        col1, col2, col3, col4 = st.columns(4)
+    os.makedirs("Data", exist_ok=True)
+    history_path = "Data/history.csv"
 
-        # COLUMN 1
-        with col1:
-            gender = st.radio('Gender', ['Male', 'Female'])
-            SeniorCitizen = st.radio('Senior Citizen', [0, 1])
-            Partner = st.radio('Partner', ['Yes', 'No'])
-            Dependents = st.radio('Dependents', ['Yes', 'No'])
+    if os.path.exists(history_path):
+        history = pd.read_csv(history_path)
+        history = pd.concat([history, input_df], ignore_index=True)
+    else:
+        history = input_df
 
-        # COLUMN 2
-        with col2:
-            PhoneService = st.radio('PhoneService', ['Yes', 'No'])
-            MultipleLines = st.radio('MultipleLines', ['Yes', 'No'])
-            InternetService = st.radio('InternetService', ['Fiber optic', 'DSL', 'No'])
-            OnlineSecurity = st.radio('OnlineSecurity', ['Yes', 'No'])
+    history.to_csv(history_path, index=False)
 
-        # COLUMN 3
-        with col3:
-            OnlineBackup = st.radio('OnlineBackup', ['Yes', 'No'])
-            DeviceProtection = st.radio('DeviceProtection', ['Yes', 'No'])
-            TechSupport = st.radio('TechSupport', ['Yes', 'No'])
-            StreamingTV = st.radio('StreamingTV', ['Yes', 'No'])
-            StreamingMovies = st.radio('StreamingMovies', ['Yes', 'No'])
+    st.session_state.button_clicked = True
 
-        # COLUMN 4
-        with col4:
-            Contract = st.radio('Contract', ['Month-to-month', 'One year', 'Two year'])
-            PaperlessBilling = st.radio('PaperlessBilling', ['Yes', 'No'])
-            PaymentMethod = st.radio('PaymentMethod',
-                                     ['Electronic check', 'Credit card (automatic)',
-                                      'Mailed check', 'Bank transfer (automatic)'])
-
-        col5, col6, col7 = st.columns(3)
-
-        with col5:
-            tenure = st.slider('Tenure', 1, 71, 1)
-
-        with col6:
-            MonthlyCharges = st.slider('Monthly Charges', 1, 150)
-
-        with col7:
-            TotalCharges = MonthlyCharges * tenure
-            st.metric('Total Charges', TotalCharges)
-
-        submit = st.form_submit_button('Submit')
-
-    # -------------------------------------------------------
-    # PROCESS SUBMISSION
-    # -------------------------------------------------------
-    if submit:
-        st.session_state['button_clicked'] = True
-
-        # Correct column names EXACTLY matching train model
-        input_features = pd.DataFrame({
-            'gender': [gender],
-            'SeniorCitizen': [SeniorCitizen],
-            'Partner': [Partner],
-            'Dependents': [Dependents],
-            'tenure': [tenure],
-            'PhoneService': [PhoneService],
-            'MultipleLines': [MultipleLines],
-            'InternetService': [InternetService],
-            'OnlineSecurity': [OnlineSecurity],
-            'OnlineBackup': [OnlineBackup],
-            'DeviceProtection': [DeviceProtection],
-            'TechSupport': [TechSupport],
-            'StreamingTV': [StreamingTV],
-            'StreamingMovies': [StreamingMovies],
-            'Contract': [Contract],
-            'PaperlessBilling': [PaperlessBilling],
-            'PaymentMethod': [PaymentMethod],
-            'MonthlyCharges': [MonthlyCharges],
-            'TotalCharges': [TotalCharges]
-        })
-
-        # KEEP data types correct (no astype to object)
-        pred_features = input_features.copy()
-
-        # Ensure model exists
-        if st.session_state['pipeline'] is None:
-            st.error("Model not loaded. Please select a model.")
-            return
-
-        # Actual prediction
-        prediction, probabilities = make_prediction(pred_features, st.session_state['pipeline'])
-
-        # Convert output
-        prediction_label = 'Stay' if prediction[0] == 0 else 'Churn'
-        proba_df = pd.DataFrame(probabilities).T
-        stay_proba = round(proba_df[0][0] * 100, 2)
-        churn_proba = round(proba_df[0][1] * 100, 2)
-
-        # Display result
-        st.subheader("Prediction Result")
-        if prediction_label == 'Stay':
-            st.success(f"The customer has a {stay_proba}% probability of staying")
-        else:
-            st.error(f"The customer is likely to churn with a {churn_proba}% probability")
-
-        # Save history
-        input_features['prediction'] = [prediction_label]
-        input_features['churn probability %'] = [churn_proba]
-        input_features['remain probability %'] = [stay_proba]
-        input_features['model_used'] = [st.session_state['selected_model']]
-
-        if os.path.exists('Data/history.csv'):
-            history = pd.read_csv('Data/history.csv')
-            history = pd.concat([history, input_features], ignore_index=True)
-        else:
-            history = input_features
-
-        history.to_csv('Data/history.csv', index=False)
-
-
-if __name__ == '__main__':
-    predict()
-
-    if st.session_state['button_clicked']:
-        response = st.radio('Try another model?', ['No', 'Yes'])
-        if response == 'Yes':
-            st.session_state['button_clicked'] = False
-            st.session_state['selected_model'] = None
-            st.session_state['pipeline'] = None
-            st.rerun()
+# =====================================
+# TRY ANOTHER MODEL
+# =====================================
+if st.session_state.button_clicked:
+    response = st.radio("Do you want to try another model?", ["No", "Yes"])
+    if response == "Yes":
+        st.session_state.pipeline = None
+        st.session_state.selected_model = None
+        st.session_state.button_clicked = False
+        st.rerun()
