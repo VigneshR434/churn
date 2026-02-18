@@ -121,3 +121,4 @@ tenure,monthlycharges,totalcharges,partner,dependents,phoneservice,multiplelines
 31,40.0,1240.0,Yes,Yes,Yes,Yes,Fiber optic,Yes,Yes,Yes,Yes,Yes,Yes,Month-to-month,Yes,Electronic check,0.0,Male,Stay,,,Random Forest,,,,,,,,,,,,,,,,,,,44.5,55.5
 31,40.0,1240.0,Yes,Yes,Yes,Yes,Fiber optic,Yes,Yes,Yes,Yes,Yes,Yes,Month-to-month,Yes,Electronic check,0.0,Male,Stay,,,Random Forest,,,,,,,,,,,,,,,,,,,44.5,55.5
 44,52.0,2288.0,Yes,Yes,Yes,No,Fiber optic,Yes,Yes,Yes,Yes,No,Yes,Month-to-month,Yes,Electronic check,0.0,Male,Churn,,,Logistic Regression,,,,,,,,,,,,,,,,,,,75.49,24.51
+18,41.0,738.0,Yes,Yes,Yes,Yes,DSL,Yes,Yes,Yes,Yes,Yes,Yes,Month-to-month,Yes,Electronic check,0.0,Male,Churn,,,Adaboost,,,,,,,,,,,,,,,,,,,51.86,48.14

@@ -1,76 +1,84 @@
 import streamlit as st
+import pandas as pd
+import joblib
 
-st.set_page_config(
-    page_title="Churn Prediction App",
-    page_icon="",
-    layout="wide"
-)
+# ================= PAGE CONFIG =================
+st.set_page_config(page_title="Churn Prediction", layout="wide")
 st.title("Customer Churn Prediction System")
 
-st.write("""
-Welcome to the *Customer Churn Prediction App*, an interactive web-based system 
-developed to help telecom companies identify customers who are likely to discontinue their services.
+# ================= LOAD PIPELINE =================
+@st.cache_resource
+def load_pipeline():
+    return joblib.load("churn_pipeline.pkl")   # change path if needed
 
-This system uses *machine learning algorithms* to analyze customer data, 
-understand churn patterns, and provide valuable insights that can improve 
-customer retention and reduce business losses.
-""")
+pipeline = load_pipeline()
+st.session_state.pipeline = pipeline
 
-st.markdown("---")
-st.header("About the Project")
+# ================= USER INPUT =================
+st.header("Enter Customer Details")
 
-st.write("""
-*Customer churn* occurs when customers stop using a company’s services.  
-For telecom and subscription-based companies, predicting churn is essential 
-for improving customer satisfaction, maintaining loyalty, and ensuring profitability.
+gender = st.selectbox("Gender", ["Male", "Female"])
+SeniorCitizen = st.selectbox("Senior Citizen", [0, 1])
+Partner = st.selectbox("Partner", ["Yes", "No"])
+Dependents = st.selectbox("Dependents", ["Yes", "No"])
 
-This project focuses on:
-- Analyzing *historical customer data*
-- Identifying *key factors* that lead to churn
-- Providing *predictive insights* for proactive decision-making
-""")
-st.markdown("---")
+tenure = st.number_input("Tenure (Months)", min_value=0, max_value=100, value=12)
+PhoneService = st.selectbox("Phone Service", ["Yes", "No"])
+InternetService = st.selectbox("Internet Service", ["DSL", "Fiber optic", "No"])
 
-st.header("How It Works")
+Contract = st.selectbox("Contract Type", ["Month-to-month", "One year", "Two year"])
+PaymentMethod = st.selectbox(
+    "Payment Method",
+    ["Electronic check", "Mailed check", "Bank transfer (automatic)", "Credit card (automatic)"]
+)
 
-st.write("""
-The *Customer Churn Prediction System* performs the following steps:
+MonthlyCharges = st.number_input("Monthly Charges", min_value=0.0, value=50.0)
+TotalCharges = st.number_input("Total Charges", min_value=0.0, value=500.0)
 
-1. *Data Preprocessing:* Cleans, formats, and prepares the raw customer dataset.  
-2. *Exploratory Data Analysis (EDA):* Examines data patterns, correlations, and churn rates.  
-3. *Model Training:* Trains various machine learning models such as:
-   - Logistic Regression  
-   - Random Forest Classifier  
-   - AdaBoost Classifier  
-4. *Prediction:* Predicts the likelihood of churn based on customer attributes.
+# ================= CREATE INPUT DATAFRAME =================
+input_dict = {
+    "gender": gender,
+    "SeniorCitizen": SeniorCitizen,
+    "Partner": Partner,
+    "Dependents": Dependents,
+    "tenure": tenure,
+    "PhoneService": PhoneService,
+    "InternetService": InternetService,
+    "Contract": Contract,
+    "PaymentMethod": PaymentMethod,
+    "MonthlyCharges": MonthlyCharges,
+    "TotalCharges": TotalCharges
+}
 
-These models are trained on key parameters such as:
-- Customer demographics (Gender, Age, etc.)  
-- Account details (Tenure, Contract Type, Internet Service)  
-- Payment and billing information (Monthly & Total Charges)  
-""")
+input_df = pd.DataFrame([input_dict])
 
-st.markdown("---")
+# ================= PREDICTION =================
+if st.button("Predict Churn"):
 
-st.header("Key Features")
+    # 🔴 FIX 1: Ensure same columns as training
+    expected_cols = st.session_state.pipeline.feature_names_in_
+    input_df = input_df.reindex(columns=expected_cols)
 
-st.write("""
-- *Automated Data Cleaning:* Handles missing values and inconsistent entries.  
-- *Data Visualization:* Shows insights on churn rates and customer patterns.  
-- *Machine Learning Integration:* Uses multiple algorithms for accuracy.  
-- *Predictive Analysis:* Estimates churn probability for individual customers.  
-- *Data Storage:* Saves previous results for analysis and review.  
-""")
+    # 🔴 FIX 2: Convert numeric columns
+    num_cols = ["tenure", "MonthlyCharges", "TotalCharges"]
+    for col in num_cols:
+        if col in input_df.columns:
+            input_df[col] = pd.to_numeric(input_df[col], errors="coerce")
 
-st.markdown("---")
+    # 🔴 FIX 3: Fill missing values
+    input_df = input_df.fillna(0)
 
-st.header("Conclusion")
+    # ================= PREDICT =================
+    prediction = st.session_state.pipeline.predict(input_df)[0]
+    prob = st.session_state.pipeline.predict_proba(input_df)[0][1]
 
-st.write("""
-The *Customer Churn Prediction App* is a complete solution for understanding customer behavior 
-and predicting churn using advanced analytics and machine learning.  
-It empowers organizations to take *data-driven actions*, reduce customer loss, 
-and enhance overall business performance.
-""")
+    # ================= OUTPUT =================
+    st.subheader("Prediction Result")
 
-st.markdown("---")
+    if prediction == 1:
+        st.error(f"⚠️ Customer is likely to CHURN (Probability: {prob:.2f})")
+    else:
+        st.success(f"✅ Customer is likely to STAY (Probability: {1-prob:.2f})")
+
+    st.write("### Model Input Data")
+    st.dataframe(input_df)
